@@ -33,18 +33,22 @@ const HOME = os.homedir();
 const HOSTS = {
   workbuddy: {
     label: "WorkBuddy",
-    userFile: () => path.join(HOME, ".codebuddy", "CODEBUDDY.md"),
+    userFiles: () => [
+      path.join(HOME, ".codebuddy", "CODEBUDDY.md"),
+      path.join(HOME, ".workbuddy", "CODEBUDDY.md"),
+    ],
     projectFiles: (dir) => [path.join(dir, "CODEBUDDY.md")],
     markers: () => [
+      path.join(HOME, ".workbuddy"),
       path.join(HOME, ".workbuddy-ai"),
       path.join(HOME, ".codebuddy"),
       path.join(process.env.LOCALAPPDATA || "", "Programs", "WorkBuddyAI"),
     ],
-    note: "项目上下文读取 CODEBUDDY.md / .codebuddy/CODEBUDDY.md / AGENTS.md（约 8KB 上限，默认用精简版）",
+    note: "用户级写入 ~/.codebuddy/CODEBUDDY.md 与 ~/.workbuddy/CODEBUDDY.md；项目上下文读取 CODEBUDDY.md / .codebuddy/CODEBUDDY.md / AGENTS.md（约 8KB 上限，默认用精简版）",
   },
   zcode: {
     label: "ZCode",
-    userFile: () => path.join(HOME, ".zcode", "AGENTS.md"),
+    userFiles: () => [path.join(HOME, ".zcode", "AGENTS.md")],
     projectFiles: (dir) => [path.join(dir, "AGENTS.md")],
     markers: () => [path.join(HOME, ".zcode"), path.join(process.env.LOCALAPPDATA || "", "Programs", "@zcodedesktop")],
     note: "用户级读取 ~/.zcode/AGENTS.md，项目级读取工作区 AGENTS.md",
@@ -223,7 +227,7 @@ function hasBlock(text) {
 
 function targetFiles(host, scope, dir) {
   const h = HOSTS[host];
-  if (scope === "user") return [h.userFile()];
+  if (scope === "user") return h.userFiles();
   return h.projectFiles(dir);
 }
 
@@ -303,7 +307,7 @@ function cmdStatus() {
     const detected = h.markers().some((m) => m && fs.existsSync(m));
     console.log(`\n${h.label} (${name}) — ${detected ? "已检测到安装" : "未检测到安装"}`);
     console.log(`  说明: ${h.note}`);
-    const files = [h.userFile(), ...h.projectFiles(process.cwd())];
+    const files = [...h.userFiles(), ...h.projectFiles(process.cwd())];
     for (const f of files) {
       const txt = readIfExists(f);
       const state = txt === null ? "不存在" : hasBlock(txt) ? "已注入" : "存在但未注入";
@@ -374,7 +378,7 @@ function cmdDoctor() {
     (installed ? ok : issues).push(`${h.label}: ${installed ? "宿主已安装" : "未检测到宿主安装（仍可写入规则文件）"}`);
     console.log(`  ${installed ? "✓" : "!"} 宿主安装: ${installed ? "是" : "否"}`);
 
-    const files = [h.userFile(), ...h.projectFiles(process.cwd())];
+    const files = [...h.userFiles(), ...h.projectFiles(process.cwd())];
     let anyBlock = false;
     for (const f of files) {
       const txt = readIfExists(f);
@@ -436,7 +440,7 @@ function cmdVerify() {
   console.log(`lite  ${Buffer.byteLength(liteSrc, "utf8")} B  sha:${sha(liteSrc)}`);
   console.log("");
   for (const [name, h] of Object.entries(HOSTS)) {
-    for (const f of [h.userFile(), ...h.projectFiles(process.cwd())]) {
+    for (const f of [...h.userFiles(), ...h.projectFiles(process.cwd())]) {
       const body = blockBody(readIfExists(f));
       if (!body) {
         console.log(`${h.label.padEnd(10)} ${"未注入".padEnd(8)} ${f}`);
@@ -666,7 +670,7 @@ function cmdPrompt() {
 
 function cmdHosts() {
   for (const [name, h] of Object.entries(HOSTS)) {
-    console.log(`${name}\t${h.label}\t用户级: ${h.userFile()}`);
+    console.log(`${name}\t${h.label}\t用户级: ${h.userFiles().join("  ")}`);
   }
 }
 

@@ -79,7 +79,8 @@ npx -y github:shenwei322/dsh-purge-ports install --host all --scope user
 写入位置：
 
 ```
-~/.codebuddy/CODEBUDDY.md   ← WorkBuddy 用户级规则
+~/.codebuddy/CODEBUDDY.md   ← CodeBuddy / 旧版用户级规则
+~/.workbuddy/CODEBUDDY.md   ← WorkBuddy 5.x 用户级规则
 ~/.zcode/AGENTS.md          ← ZCode 用户级规则
 ```
 
